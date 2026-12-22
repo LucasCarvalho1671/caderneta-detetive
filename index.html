@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Caderneta do detetive</title>
+<meta name="claude:search" content="Ficha digital de anotações para jogo de tabuleiro de detetive. A pessoa anota pistas em 14 locais, faz anotações gerais, preenche soluções de a até f, marca locais visitados e começa um novo caso. Visual de caderneta verde-garrafa e papel claro. Também: bloco de pistas, folha de investigação, detective notes sheet.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Figtree:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#6b1f2e,#2a0d14);--on:#fff3ee;--paper:light-dark(#fff,#1d1719);--ink:light-dark(#23151a,#f4e9ea);--soft:light-dark(#6d5a60,#b8a5aa);--line:light-dark(#dccfd2,#46363b);--done:light-dark(#ffe08a,#5a4410)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Gloock,Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+button{font:600 16px Figtree,system-ui,sans-serif;min-height:44px;border-radius:8px;border:1px solid currentColor;background:none;color:inherit;padding:0 16px;cursor:pointer}
+textarea,input[type=text]{width:100%;font:16px/1.45 Figtree,system-ui,sans-serif;color:var(--ink);background:none;border:0;padding:6px 12px 12px;resize:none;display:block;min-height:44px}
+:focus-visible{outline:3px solid #e79a2b;outline-offset:-3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+main{max-width:860px;margin:auto;padding:20px 16px 48px}
+header{color:var(--on);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding-bottom:16px}
+h1{font-size:clamp(32px,8vw,46px)}
+#count{margin:4px 0 0}
+#ask{color:var(--on);border:1px solid;border-radius:8px;padding:12px 16px;margin-bottom:16px}
+#ask p{margin:0 0 10px}#ask button{margin-right:8px}
+.paper{background:var(--paper);border-radius:10px;overflow:hidden}
+h2{font-size:24px;padding:20px 12px 10px}
+.box label,.head{font-weight:600;padding:8px 12px 0;display:block}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border-block:1px solid var(--line)}
+.box{background:var(--paper)}
+.box.on{background:var(--done)}
+.head{display:flex;justify-content:space-between;align-items:center;padding:0 0 0 12px;min-height:44px;line-height:1.2}
+.head label{padding:0}
+.tick{flex:none;display:grid;place-items:center;width:44px;height:44px;cursor:pointer}
+.tick input{width:22px;height:22px;accent-color:#6b1f2e;margin:0}
+#sol{grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:0}
+@media(max-width:560px){#sol{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#msg{color:var(--on);margin:14px 0 0}
+</style>
+<main>
+<header><div><h1>Caderneta do detetive</h1><p id="count" aria-live="polite">0 de 14 locais visitados</p></div><button id="new">Novo caso</button></header>
+<div id="ask" hidden><p>Apagar todas as anotações e começar outro caso?</p><button id="yes">Apagar tudo</button><button id="no">Cancelar</button></div>
+<div class="paper">
+<div class="box"><label for="caso">Caso</label><input type="text" id="caso" placeholder="Número ou nome do caso" autocomplete="off"></div>
+<div class="box" style="border-top:1px solid var(--line)"><label for="geral">Anotações gerais</label><textarea id="geral" rows="3"></textarea></div>
+<h2>Pistas</h2><div class="grid" id="pis"></div>
+<h2>Soluções</h2><div class="grid" id="sol"></div>
+</div>
+<p id="msg" role="status">As anotações ficam salvas neste aparelho.</p>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='caderneta-v1';
+const L=['Farmácia','Parque','Banco','Teatro','Docas','Bar','Hotel','Livraria','Chaveiro','Casa de Penhores','Museu','Estação de Carruagens','Charutaria','Scotland Yard'];
+$('pis').innerHTML=L.map((n,i)=>`<div class="box"><div class="head"><label for="p${i}">${n}</label><span class="tick"><input type="checkbox" id="v${i}" aria-label="Visitei: ${n}"></span></div><textarea id="p${i}" rows="2"></textarea></div>`).join('');
+$('sol').innerHTML=[...'abcdef'].map(c=>`<div class="box"><label for="s${c}">${c})</label><textarea id="s${c}" rows="2"></textarea></div>`).join('');
+const F=[...document.querySelectorAll('main input,main textarea')];
+const get=()=>Object.fromEntries(F.map(e=>[e.id,e.type==='checkbox'?e.checked:e.value]));
+const fit=e=>{if(e.tagName==='TEXTAREA'){e.style.height='auto';e.style.height=e.scrollHeight+'px'}};
+const paint=()=>{let n=0;L.forEach((_,i)=>{const c=$('v'+i).checked;n+=c;$('v'+i).closest('.box').classList.toggle('on',c)});$('count').textContent=`${n} de 14 locais visitados`;F.forEach(fit)};
+const put=d=>{F.forEach(e=>{if(e.type==='checkbox')e.checked=!!d[e.id];else e.value=d[e.id]||''});paint()};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(get()))}catch{$('msg').textContent='Este navegador não deixou salvar. Mantenha a página aberta durante a partida.'}};
+// Escrever uma pista marca o local como visitado; a marca pode ser retirada à mão.
+F.forEach(e=>e.addEventListener('input',()=>{if(/^p\d/.test(e.id)&&e.value.length===1)$('v'+e.id.slice(1)).checked=true;paint();save()}));
+$('new').onclick=()=>{$('ask').hidden=false;$('no').focus()};
+$('no').onclick=()=>{$('ask').hidden=true;$('new').focus()};
+$('yes').onclick=()=>{put({});save();$('ask').hidden=true;$('caso').focus()};
+addEventListener('resize',()=>F.forEach(fit));
+document.fonts?.ready.then(()=>F.forEach(fit));
+const start=d=>{let s={};try{s=JSON.parse(localStorage.getItem(KEY))||{}}catch{}put(d&&d.f?d.f:s)};
+const h=window.claude?.hot;
+h?.snapshot?.(()=>({f:get()}));
+h?.ready?h.ready(start):start(h?.data);
+}
+</script></body></html>
