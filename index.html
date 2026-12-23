@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Caderneta do detetive</title>
-<meta name="claude:search" content="Ficha digital de anotações para jogo de tabuleiro de detetive. A pessoa anota pistas em 14 locais, faz anotações gerais, preenche soluções de a até f, marca locais visitados e começa um novo caso. Visual de caderneta verde-garrafa e papel claro. Também: bloco de pistas, folha de investigação, detective notes sheet.">
+<meta name="claude:search" content="Ficha digital de anotações para jogo de tabuleiro de detetive. A pessoa anota pistas em 14 locais, faz anotações gerais, preenche soluções de a até f, marca locais visitados e começa um novo caso. Tem contador de 30 segundos com alarme. Visual de caderneta verde-garrafa e papel claro. Também: bloco de pistas, folha de investigação, detective notes sheet.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Figtree:wght@400;600&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#6b1f2e,#2a0d14);--on:#fff3ee;--paper:light-dark(#fff,#1d1719);--ink:light-dark(#23151a,#f4e9ea);--soft:light-dark(#6d5a60,#b8a5aa);--line:light-dark(#dccfd2,#46363b);--done:light-dark(#ffe08a,#5a4410)}
@@ -35,6 +35,14 @@ h2{font-size:24px;padding:20px 12px 10px}
 #sol{grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:0}
 @media(max-width:560px){#sol{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #msg{color:var(--on);margin:14px 0 0}
+main{padding-bottom:120px}
+#timer{position:fixed;inset:auto 0 0;background:#23151a;color:#fff3ee;border-top:1px solid #6d5a60;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
+#timer div{max-width:828px;margin:auto;display:flex;align-items:center;gap:10px}
+#left{font:400 40px/1 Gloock,Georgia,serif;font-variant-numeric:tabular-nums;margin-right:auto;white-space:nowrap}
+#go{background:#ffe08a;color:#23151a;border-color:#ffe08a}
+#bar{position:absolute;top:-1px;left:0;height:4px;width:100%;background:#ffe08a;transform-origin:left}
+#timer.end{background:#ffe08a;color:#23151a}
+#timer.end #go{background:#23151a;color:#fff3ee}
 </style>
 <main>
 <header><div><h1>Caderneta do detetive</h1><p id="count" aria-live="polite">0 de 14 locais visitados</p></div><button id="new">Novo caso</button></header>
@@ -47,6 +55,7 @@ h2{font-size:24px;padding:20px 12px 10px}
 </div>
 <p id="msg" role="status">As anotações ficam salvas neste aparelho.</p>
 </main>
+<section id="timer" aria-label="Contador de 30 segundos"><span id="bar"></span><div><span id="left" role="timer">30 s</span><button id="zero">Zerar</button><button id="go">Iniciar 30 s</button></div></section>
 <script>
 {
 const $=i=>document.getElementById(i),KEY='caderneta-v1';
@@ -64,6 +73,20 @@ F.forEach(e=>e.addEventListener('input',()=>{if(/^p\d/.test(e.id)&&e.value.lengt
 $('new').onclick=()=>{$('ask').hidden=false;$('no').focus()};
 $('no').onclick=()=>{$('ask').hidden=true;$('new').focus()};
 $('yes').onclick=()=>{put({});save();$('ask').hidden=true;$('caso').focus()};
+// Contador: usa o relógio, não a contagem de ticks, para não atrasar em segundo plano.
+const T=30;let end=0,tick=0,ctx=null,snd=[],lock=null;
+const show=n=>{$('left').textContent=n>0?Math.ceil(n)+' s':'Tempo!';$('bar').style.transform=`scaleX(${Math.max(0,n/T)})`};
+const hush=()=>{snd.forEach(o=>{try{o.stop()}catch{}});snd=[]};
+const halt=()=>{clearInterval(tick);tick=0;lock?.release?.().catch(()=>{});lock=null};
+const reset=()=>{halt();hush();$('timer').classList.remove('end');show(T);$('go').textContent='Iniciar 30 s'};
+const alarm=()=>{try{ctx??=new (window.AudioContext||window.webkitAudioContext)();ctx.resume();
+  // Agenda os bipes já no toque do botão, pois o celular só libera som após um toque.
+  const t0=ctx.currentTime+T;
+  for(let k=0;k<12;k++){const o=ctx.createOscillator(),g=ctx.createGain(),t=t0+k*.25+Math.floor(k/3)*.35;o.type='square';o.frequency.value=k%3===2?1175:880;g.gain.setValueAtTime(0,ctx.currentTime);g.gain.setValueAtTime(.35,t);g.gain.setValueAtTime(0,t+.16);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.18);snd.push(o)}}catch{}};
+$('go').onclick=()=>{reset();alarm();end=Date.now()+T*1000;$('go').textContent='Reiniciar';
+  navigator.wakeLock?.request('screen').then(l=>{if(tick)lock=l;else l.release()}).catch(()=>{});
+  tick=setInterval(()=>{const n=(end-Date.now())/1000;show(n);if(n<=0){halt();$('timer').classList.add('end');try{navigator.vibrate?.([300,150,300,150,600])}catch{}}},100)};
+$('zero').onclick=reset;
 addEventListener('resize',()=>F.forEach(fit));
 document.fonts?.ready.then(()=>F.forEach(fit));
 const start=d=>{let s={};try{s=JSON.parse(localStorage.getItem(KEY))||{}}catch{}put(d&&d.f?d.f:s)};
