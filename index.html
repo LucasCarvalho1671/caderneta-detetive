@@ -7,7 +7,7 @@
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#10243a">
 <meta name="apple-mobile-web-app-title" content="Caderneta">
-<meta name="claude:search" content="Ficha digital de anotações para jogo de tabuleiro de detetive. A pessoa anota pistas em 14 locais, faz anotações gerais, preenche soluções de a até f, marca locais visitados e guarda várias fichas salvas, para abrir, criar ou excluir. Tem contador de 30 segundos com alarme. Visual de impresso policial da Londres vitoriana: rua com neblina e lampião a gás, papel azulado, tinta azul-da-prússia, carimbo violeta nos locais visitados e relógio de bolso no contador. Pode ser instalada no celular e usada sem internet. Também: bloco de pistas, folha de investigação, detective notes sheet.">
+<meta name="claude:search" content="Ficha digital de anotações para jogo de tabuleiro de detetive. A pessoa anota pistas em 14 locais, faz anotações gerais, preenche soluções de a até f, marca locais visitados e guarda as três últimas fichas, para abrir, criar ou excluir. Tem contador de 30 segundos com alarme. Visual de impresso policial da Londres vitoriana: rua com neblina e lampião a gás, papel azulado, tinta azul-da-prússia, carimbo violeta nos locais visitados e relógio de bolso no contador. Pode ser instalada no celular e usada sem internet. Também: bloco de pistas, folha de investigação, detective notes sheet.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Besley:wght@700;900&family=League+Gothic&family=Vollkorn:wght@500;700&display=swap">
 <style>
@@ -54,6 +54,7 @@ label,.name{font:700 16px/1.2 var(--slab)}
 #fichas{border-bottom:1px solid var(--line);padding-bottom:4px}
 .ftop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 12px}
 .ftop h2{font-size:22px}#new{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.lim{padding:0 12px 12px;color:var(--soft);font-size:16px;line-height:1.35}
 #lista{list-style:none;margin:0;padding:0;max-height:46vh;overflow-y:auto}
 #lista li{display:flex;align-items:center;gap:8px;padding-right:12px;border-top:1px solid var(--line)}
 #lista li.cur{background:var(--done)}
@@ -115,7 +116,7 @@ h2{font:900 28px/1.05 var(--slab);letter-spacing:-.01em}
 @media(min-width:700px){
 header{height:236px}h1{padding:30px 24px 0;font-size:62px}h1 span{font-size:74px}
 main{margin-top:-24px}
-.case label,.gen label,.sec>div,#ask,#msg{padding-left:24px}.sec>div,.case,.ftop,#lista li{padding-right:24px}.ftop,#lista .open{padding-left:24px}
+.case label,.gen label,.sec>div,#ask,#msg{padding-left:24px}.sec>div,.case,.ftop,#lista li{padding-right:24px}.ftop,.lim,#lista .open{padding-left:24px}
 .gen textarea{padding-inline:24px}
 .head{padding-left:24px;padding-right:10px}.head label{font-size:18px;gap:12px}.ico{width:28px;height:28px}
 #pis textarea{padding-inline:24px}
@@ -155,7 +156,7 @@ h2{font-size:36px}.hint{flex-basis:auto;order:3;width:100%}
 <main>
 <div class="paper">
 <div class="case"><label for="caso">Caso</label><input type="text" id="caso" placeholder="Número ou nome" autocomplete="off"><button id="fic" aria-expanded="false" aria-controls="fichas">Fichas</button></div>
-<div id="fichas" hidden><div class="ftop"><h2>Fichas salvas</h2><button id="new">Nova ficha</button></div><ul id="lista"></ul></div>
+<div id="fichas" hidden><div class="ftop"><h2>Fichas salvas</h2><button id="new">Nova ficha</button></div><p class="lim">Ficam guardadas as 3 últimas. Ao começar a quarta, a mais antiga é apagada.</p><ul id="lista"></ul></div>
 <div id="ask" role="group" aria-labelledby="askt" hidden><p id="askt">Excluir esta ficha?</p><div><button id="yes">Excluir</button><button id="no">Cancelar</button></div></div>
 <div class="gen"><label for="geral">Anotações gerais</label><textarea id="geral" rows="2"></textarea></div>
 <div class="sec"><div><h2>Pistas</h2><p id="count" aria-live="polite">0 de 14 locais visitados</p><p class="hint">Toque no círculo para carimbar o local visitado. Anotar uma pista já carimba.</p></div></div>
@@ -198,7 +199,8 @@ const had={};
 const paint=()=>{let n=0;L.forEach((_,i)=>{const c=$('v'+i).checked;n+=c;$('v'+i).closest('.box').classList.toggle('on',c);had['p'+i]=!!$('p'+i).value});$('count').textContent=`${n} de 14 locais visitados`};
 const put=d=>{F.forEach(e=>{if(e.type==='checkbox')e.checked=!!d[e.id];else e.value=d[e.id]||''});paint();F.forEach(fit)};
 // Fichas: cada uma tem id, data da última mudança e os campos. A chave antiga (KEY) continua com a ficha aberta.
-const ALL='caderneta-fichas-v1';let mem=null,cur='';
+const ALL='caderneta-fichas-v1',MAX=3; // só as últimas; a mais antiga sai quando a quarta começa a ser escrita
+let mem=null,cur='';
 const read=()=>{try{const s=JSON.parse(localStorage.getItem(ALL));if(s&&s.itens)return s}catch{}return mem||{atual:'',itens:{}}};
 const write=s=>{mem=s;s.atual=cur;try{localStorage.setItem(ALL,JSON.stringify(s));localStorage.setItem(KEY,JSON.stringify(get()))}catch{$('msg').textContent='Este navegador não deixou salvar. Mantenha a página aberta durante a partida.'}};
 const novo=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -206,7 +208,7 @@ const cheia=f=>Object.values(f).some(Boolean);
 const ids=s=>Object.keys(s.itens).sort((a,b)=>s.itens[b].t-s.itens[a].t);
 const total=s=>{const n=ids(s).length;$('fic').textContent=n?`Fichas (${n})`:'Fichas'};
 // Relê antes de gravar, para não apagar fichas salvas por outra aba. Ficha em branco não entra na lista.
-const save=()=>{const s=read(),f=get();if(cheia(f))s.itens[cur]={t:Date.now(),f};else delete s.itens[cur];write(s);total(s)};
+const save=()=>{const s=read(),f=get();if(cheia(f))s.itens[cur]={t:Date.now(),f};else delete s.itens[cur];ids(s).slice(MAX).forEach(i=>delete s.itens[i]);write(s);total(s)};
 const quando=t=>new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 const nome=f=>(f.caso||'').trim()||'Ficha sem nome';
 const lista=()=>{const s=read();total(s);const u=$('lista');u.textContent='';
