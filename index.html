@@ -7,7 +7,7 @@
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#10243a">
 <meta name="apple-mobile-web-app-title" content="Caderneta">
-<meta name="claude:search" content="Ficha digital de anotações para jogo de tabuleiro de detetive. A pessoa anota pistas em 14 locais, faz anotações gerais, preenche soluções de a até f, marca locais visitados e começa um novo caso. Tem contador de 30 segundos com alarme. Visual de impresso policial da Londres vitoriana: rua com neblina e lampião a gás, papel azulado, tinta azul-da-prússia, carimbo violeta nos locais visitados e relógio de bolso no contador. Pode ser instalada no celular e usada sem internet. Também: bloco de pistas, folha de investigação, detective notes sheet.">
+<meta name="claude:search" content="Ficha digital de anotações para jogo de tabuleiro de detetive. A pessoa anota pistas em 14 locais, faz anotações gerais, preenche soluções de a até f, marca locais visitados e guarda várias fichas salvas, para abrir, criar ou excluir. Tem contador de 30 segundos com alarme. Visual de impresso policial da Londres vitoriana: rua com neblina e lampião a gás, papel azulado, tinta azul-da-prússia, carimbo violeta nos locais visitados e relógio de bolso no contador. Pode ser instalada no celular e usada sem internet. Também: bloco de pistas, folha de investigação, detective notes sheet.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Besley:wght@700;900&family=League+Gothic&family=Vollkorn:wght@500;700&display=swap">
 <style>
@@ -51,6 +51,17 @@ label,.name{font:700 16px/1.2 var(--slab)}
 #ask div{display:flex;gap:10px}
 #ask button{flex:1;max-width:220px}
 #yes{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+#fichas{border-bottom:1px solid var(--line);padding-bottom:4px}
+.ftop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 12px}
+.ftop h2{font-size:22px}#new{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+#lista{list-style:none;margin:0;padding:0;max-height:46vh;overflow-y:auto}
+#lista li{display:flex;align-items:center;gap:8px;padding-right:12px;border-top:1px solid var(--line)}
+#lista li.cur{background:var(--done)}
+#lista .open{flex:1;border:0;text-align:left;white-space:normal;padding:10px 12px;min-height:60px}
+#lista .open b,#lista .open small{display:block;overflow-wrap:anywhere}
+#lista small{font:500 15px/1.35 var(--text);color:var(--soft);margin-top:3px}
+#lista .cur small{color:var(--ink)}
+#lista .del{flex:none;font-size:15px;padding:0 10px;border-width:1px}
 .gen label{display:block;padding:12px 12px 0}
 .sec{border-top:6px solid var(--ink);padding:3px 0 0}
 .sec>div{border-top:1px solid var(--ink);padding:14px 12px 12px;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px}
@@ -104,7 +115,7 @@ h2{font:900 28px/1.05 var(--slab);letter-spacing:-.01em}
 @media(min-width:700px){
 header{height:236px}h1{padding:30px 24px 0;font-size:62px}h1 span{font-size:74px}
 main{margin-top:-24px}
-.case label,.gen label,.sec>div,#ask,#msg{padding-left:24px}.sec>div,.case{padding-right:24px}
+.case label,.gen label,.sec>div,#ask,#msg{padding-left:24px}.sec>div,.case,.ftop,#lista li{padding-right:24px}.ftop,#lista .open{padding-left:24px}
 .gen textarea{padding-inline:24px}
 .head{padding-left:24px;padding-right:10px}.head label{font-size:18px;gap:12px}.ico{width:28px;height:28px}
 #pis textarea{padding-inline:24px}
@@ -143,15 +154,16 @@ h2{font-size:36px}.hint{flex-basis:auto;order:3;width:100%}
 </header>
 <main>
 <div class="paper">
-<div class="case"><label for="caso">Caso</label><input type="text" id="caso" placeholder="Número ou nome" autocomplete="off"><button id="new">Novo caso</button></div>
-<div id="ask" role="group" aria-labelledby="askt" hidden><p id="askt">Apagar todas as anotações e começar outro caso?</p><div><button id="yes">Apagar tudo</button><button id="no">Cancelar</button></div></div>
+<div class="case"><label for="caso">Caso</label><input type="text" id="caso" placeholder="Número ou nome" autocomplete="off"><button id="fic" aria-expanded="false" aria-controls="fichas">Fichas</button></div>
+<div id="fichas" hidden><div class="ftop"><h2>Fichas salvas</h2><button id="new">Nova ficha</button></div><ul id="lista"></ul></div>
+<div id="ask" role="group" aria-labelledby="askt" hidden><p id="askt">Excluir esta ficha?</p><div><button id="yes">Excluir</button><button id="no">Cancelar</button></div></div>
 <div class="gen"><label for="geral">Anotações gerais</label><textarea id="geral" rows="2"></textarea></div>
 <div class="sec"><div><h2>Pistas</h2><p id="count" aria-live="polite">0 de 14 locais visitados</p><p class="hint">Toque no círculo para carimbar o local visitado. Anotar uma pista já carimba.</p></div></div>
 <div class="grid" id="pis"></div>
 <div class="sec"><div><h2>Soluções</h2></div></div>
 <div class="grid" id="sol"></div>
 <div id="app"><button id="inst" hidden>Instalar no celular</button><p id="insd" hidden>No Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início". A ficha do aplicativo começa em branco, então instale antes da partida.</p></div>
-<p id="msg" role="status">As anotações ficam salvas neste aparelho.</p>
+<p id="msg" role="status">As fichas ficam salvas só neste aparelho.</p>
 </div>
 </main>
 <section id="timer" aria-label="Contador de 30 segundos"><span id="bar"></span><div>
@@ -185,13 +197,35 @@ const fit=e=>{if(e.tagName==='TEXTAREA'){e.style.height='auto';e.style.height=e.
 const had={};
 const paint=()=>{let n=0;L.forEach((_,i)=>{const c=$('v'+i).checked;n+=c;$('v'+i).closest('.box').classList.toggle('on',c);had['p'+i]=!!$('p'+i).value});$('count').textContent=`${n} de 14 locais visitados`};
 const put=d=>{F.forEach(e=>{if(e.type==='checkbox')e.checked=!!d[e.id];else e.value=d[e.id]||''});paint();F.forEach(fit)};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(get()))}catch{$('msg').textContent='Este navegador não deixou salvar. Mantenha a página aberta durante a partida.'}};
+// Fichas: cada uma tem id, data da última mudança e os campos. A chave antiga (KEY) continua com a ficha aberta.
+const ALL='caderneta-fichas-v1';let mem=null,cur='';
+const read=()=>{try{const s=JSON.parse(localStorage.getItem(ALL));if(s&&s.itens)return s}catch{}return mem||{atual:'',itens:{}}};
+const write=s=>{mem=s;s.atual=cur;try{localStorage.setItem(ALL,JSON.stringify(s));localStorage.setItem(KEY,JSON.stringify(get()))}catch{$('msg').textContent='Este navegador não deixou salvar. Mantenha a página aberta durante a partida.'}};
+const novo=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const cheia=f=>Object.values(f).some(Boolean);
+const ids=s=>Object.keys(s.itens).sort((a,b)=>s.itens[b].t-s.itens[a].t);
+const total=s=>{const n=ids(s).length;$('fic').textContent=n?`Fichas (${n})`:'Fichas'};
+// Relê antes de gravar, para não apagar fichas salvas por outra aba. Ficha em branco não entra na lista.
+const save=()=>{const s=read(),f=get();if(cheia(f))s.itens[cur]={t:Date.now(),f};else delete s.itens[cur];write(s);total(s)};
+const quando=t=>new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+const nome=f=>(f.caso||'').trim()||'Ficha sem nome';
+const lista=()=>{const s=read();total(s);const u=$('lista');u.textContent='';
+  const k=ids(s);if(!k.length){const v=document.createElement('li');v.textContent='Nenhuma ficha salva ainda. Comece a anotar e ela aparece aqui.';v.style.padding='12px';u.append(v)}
+  for(const id of k){const {t,f}=s.itens[id],li=document.createElement('li'),o=document.createElement('button'),x=document.createElement('button'),b=document.createElement('b'),m=document.createElement('small');
+    const n=L.filter((_,i)=>f['v'+i]).length;b.textContent=nome(f);m.textContent=`${id===cur?'Aberta agora, ':''}${n} de 14 locais, ${quando(t)}`;
+    o.className='open';o.append(b,m);o.onclick=()=>abrir(id);x.className='del';x.textContent='Excluir';x.setAttribute('aria-label','Excluir '+nome(f));x.onclick=()=>pedir(id,nome(f));
+    if(id===cur)li.className='cur';li.append(o,x);u.append(li)}};
+const painel=v=>{$('fichas').hidden=!v;$('fic').setAttribute('aria-expanded',v);$('ask').hidden=true;if(v)lista()};
+const abrir=id=>{const s=read();cur=id;put(s.itens[id]?.f||{});write(s);painel(false);total(s)};
+let alvo='';
+const pedir=(id,n)=>{alvo=id;$('askt').textContent=`Excluir "${n}"? Não dá para desfazer.`;$('ask').hidden=false;$('no').focus();$('ask').scrollIntoView({block:'nearest'})};
 // Começar a escrever uma pista (digitando, colando ou ditando) marca o local como visitado; a marca pode ser retirada à mão.
 F.forEach(e=>e.addEventListener('input',()=>{if(/^p\d/.test(e.id)&&e.value&&!had[e.id])$('v'+e.id.slice(1)).checked=true;paint();fit(e);save()}));
-$('new').onclick=()=>{$('ask').hidden=false;$('no').focus()};
-$('no').onclick=()=>{$('ask').hidden=true;$('new').focus()};
+$('fic').onclick=()=>painel($('fichas').hidden);
+$('new').onclick=()=>{abrir(novo());$('caso').focus()};
+$('no').onclick=()=>{$('ask').hidden=true;$('fic').focus()};
 $('ask').onkeydown=e=>{if(e.key==='Escape')$('no').onclick()};
-$('yes').onclick=()=>{put({});save();$('ask').hidden=true;$('caso').focus()};
+$('yes').onclick=()=>{const s=read();delete s.itens[alvo];if(alvo===cur){cur=ids(s)[0]||novo();put(s.itens[cur]?.f||{})}write(s);$('ask').hidden=true;lista();$('fic').focus()};
 // Contador: usa o relógio, não a contagem de ticks, para não atrasar em segundo plano.
 const T=30;let end=0,tick=0,snd=null,lock=null;
 const show=n=>{const p=Math.max(0,n/T);$('left').textContent=n>0?Math.ceil(n)+' s':'Tempo!';$('bar').style.transform=`scaleX(${p})`;$('hand').style.setProperty('--p',p)};
@@ -222,9 +256,12 @@ const kb=()=>{if(!vv)return;const h=vv.height*vv.scale;if(innerWidth!==W){W=inne
 vv?.addEventListener('resize',kb);vv?.addEventListener('scroll',kb);addEventListener('focusin',kb);kb();
 let w0=innerWidth;addEventListener('resize',()=>{if(innerWidth!==w0){w0=innerWidth;F.forEach(fit)}});
 document.fonts?.ready.then(()=>F.forEach(fit));
-const start=d=>{let s={};try{s=JSON.parse(localStorage.getItem(KEY))||{}}catch{}put(d&&d.f?d.f:s)};
+const start=d=>{const s=read();cur=d?.id||s.atual||novo();
+  // Primeira vez nesta versão: a ficha única de antes vira a primeira da lista.
+  if(!ids(s).length&&!s.atual){let a={};try{a=JSON.parse(localStorage.getItem(KEY))||{}}catch{}if(cheia(a)){s.itens[cur]={t:Date.now(),f:a};write(s)}}
+  put(d?.f||s.itens[cur]?.f||{});total(s)};
 const h=window.claude?.hot;
-h?.snapshot?.(()=>({f:get()}));
+h?.snapshot?.(()=>({f:get(),id:cur}));
 h?.ready?h.ready(start):start(h?.data);
 }
 </script><script>
