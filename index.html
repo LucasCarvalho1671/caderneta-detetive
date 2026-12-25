@@ -70,7 +70,6 @@ label,.name{font:700 16px/1.2 var(--slab)}
 #fmt [aria-pressed=true]{background:var(--ink);color:var(--paper)}
 #geral{min-height:72px;padding:6px 12px 14px;font:500 17px/1.4 var(--text);overflow-wrap:anywhere;white-space:pre-wrap;cursor:text;outline-width:2px;-webkit-user-select:text;user-select:text}
 #geral ul,#geral ol{margin:2px 0;padding-left:22px}#geral p{margin:0}#geral b,#geral strong{font-weight:700}
-#geral s,#geral strike,#geral del{color:var(--soft)}
 .sec{border-top:6px solid var(--ink);padding:3px 0 0}
 .sec>div{border-top:1px solid var(--ink);padding:14px 12px 12px;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px}
 h2{font:900 28px/1.05 var(--slab);letter-spacing:-.01em}
@@ -208,7 +207,7 @@ const F=[...document.querySelectorAll('main input,main textarea')];
 let digitou=false,ult=null;
 const G=$('geral'),INL=/^(B|STRONG|I|EM|U|S|STRIKE|DEL)$/,OK=/^(B|STRONG|I|EM|U|S|STRIKE|DEL|UL|OL|LI|DIV|P|BR)$/;
 const limpo=(de,para)=>{for(const n of [...de.childNodes]){if(n.nodeType===3){const t=n.data.replace(/\u200b/g,'');if(t)para.append(t)}
-  else if(n.nodeType===1&&!/^(SCRIPT|STYLE|TEMPLATE)$/.test(n.tagName)){let q=para;if(OK.test(n.tagName)){q=document.createElement(n.tagName);para.append(q)}limpo(n,q);if(q!==para&&INL.test(q.tagName)&&!q.childNodes.length)q.remove()}}return para};
+  else if(n.nodeType===1&&!/^(SCRIPT|STYLE|TEMPLATE)$/.test(n.tagName)){let q=para;if(OK.test(n.tagName)){q=document.createElement(n.tagName);para.append(q)}limpo(n,q);if(q!==para&&/^(DIV|P|LI)$/.test(q.tagName)&&!q.childNodes.length)q.append(document.createElement('br'));if(q!==para&&INL.test(q.tagName)&&!q.childNodes.length)q.remove()}}return para};
 const gerais=()=>{const t=G.innerText.replace(/\u200b/g,'').trim();return t?{geral:t,geralH:limpo(G,document.createElement('div')).innerHTML}:{geral:'',geralH:''}};
 // Fichas antigas têm só texto puro (geral); as novas também guardam a versão formatada (geralH).
 const poe=d=>{ult=null;G.textContent='';if(d.geralH)limpo(new DOMParser().parseFromString(d.geralH,'text/html').body,G);else if(d.geral)for(const l of d.geral.split('\n')){const v=document.createElement('div');l?v.append(l):v.append(document.createElement('br'));G.append(v)}};
@@ -276,7 +275,8 @@ const estado=()=>{const q=dentro(),on=q&&document.activeElement===G;let m=new Se
   if(on){m=marcas(q.focusNode);if(!q.isCollapsed){const g=q.getRangeAt(0),w=document.createTreeWalker(G,4);let n;m=null;while(n=w.nextNode()){if(!g.intersectsNode(n)||n===g.endContainer&&!g.endOffset||n===g.startContainer&&g.startOffset===n.length)continue;const k=marcas(n);m=m?new Set([...m].filter(c=>k.has(c))):k}m??=new Set()}}
   B.forEach(b=>{const c=b.dataset.c;if(c!=='limpar')b.setAttribute('aria-pressed',!!(on&&(M[c]?m.has(c):naLista(q.focusNode))))})};
 document.addEventListener('selectionchange',()=>{const q=dentro();if(q&&document.activeElement===G)ult=[q.focusNode,q.focusOffset];estado()});
-G.addEventListener('input',()=>{digitou=true;save()});
+// Enter depois de riscar: a linha nova começa sem risco; negrito e itálico continuam.
+G.addEventListener('input',e=>{digitou=true;if(e.inputType==='insertParagraph'){const q=dentro(),m=q&&q.isCollapsed&&marcas(q.focusNode);if(m&&m.delete('strikeThrough')){modo(m);estado()}}save()});
 for(const x of['pointerdown','keydown'])G.addEventListener(x,e=>{if(x==='pointerdown'||/^(Arrow|Home|End|Page)/.test(e.key))digitou=false});
 G.addEventListener('blur',()=>{estado();
   const w=document.createTreeWalker(G,4),l=[];let n;while(n=w.nextNode())if(n.data.includes(Z))l.push(n);
