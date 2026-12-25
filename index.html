@@ -68,7 +68,7 @@ label,.name{font:700 16px/1.2 var(--slab)}
 #fmt button{flex:none;width:46px;padding:0;border:0;display:grid;place-items:center;font:500 19px/1 var(--text);color:var(--soft)}
 #fmt b{font-weight:700}#fmt s{font-size:16px}
 #fmt [aria-pressed=true]{background:var(--ink);color:var(--paper)}
-#geral{min-height:72px;padding:6px 12px 14px;font:500 17px/1.4 var(--text);overflow-wrap:anywhere;white-space:pre-wrap;cursor:text;-webkit-user-select:text;user-select:text}
+#geral{min-height:72px;padding:6px 12px 14px;font:500 17px/1.4 var(--text);overflow-wrap:anywhere;white-space:pre-wrap;cursor:text;outline-width:2px;-webkit-user-select:text;user-select:text}
 #geral ul,#geral ol{margin:2px 0;padding-left:22px}#geral p{margin:0}#geral b,#geral strong{font-weight:700}
 #geral s,#geral strike,#geral del{color:var(--soft)}
 .sec{border-top:6px solid var(--ink);padding:3px 0 0}
@@ -205,12 +205,13 @@ $('pis').innerHTML=L.map((n,i)=>`<div class="box"><div class="head"><label for="
 $('sol').innerHTML=[...'abcdef'].map(c=>`<div class="box"><label for="s${c}">${c})</label><textarea id="s${c}" rows="2"></textarea></div>`).join('');
 const F=[...document.querySelectorAll('main input,main textarea')];
 // Anotações gerais: texto livre com formatação opcional. Só entram estas marcas, sem atributos.
-const G=$('geral'),OK=/^(B|STRONG|I|EM|U|S|STRIKE|DEL|UL|OL|LI|DIV|P|BR)$/;
-const limpo=(de,para)=>{for(const n of [...de.childNodes]){if(n.nodeType===3)para.append(n.data);
-  else if(n.nodeType===1&&!/^(SCRIPT|STYLE|TEMPLATE)$/.test(n.tagName)){let q=para;if(OK.test(n.tagName)){q=document.createElement(n.tagName);para.append(q)}limpo(n,q)}}return para};
+let digitou=false,ult=null;
+const G=$('geral'),INL=/^(B|STRONG|I|EM|U|S|STRIKE|DEL)$/,OK=/^(B|STRONG|I|EM|U|S|STRIKE|DEL|UL|OL|LI|DIV|P|BR)$/;
+const limpo=(de,para)=>{for(const n of [...de.childNodes]){if(n.nodeType===3){const t=n.data.replace(/\u200b/g,'');if(t)para.append(t)}
+  else if(n.nodeType===1&&!/^(SCRIPT|STYLE|TEMPLATE)$/.test(n.tagName)){let q=para;if(OK.test(n.tagName)){q=document.createElement(n.tagName);para.append(q)}limpo(n,q);if(q!==para&&INL.test(q.tagName)&&!q.childNodes.length)q.remove()}}return para};
 const gerais=()=>{const t=G.innerText.replace(/\u200b/g,'').trim();return t?{geral:t,geralH:limpo(G,document.createElement('div')).innerHTML}:{geral:'',geralH:''}};
 // Fichas antigas têm só texto puro (geral); as novas também guardam a versão formatada (geralH).
-const poe=d=>{G.textContent='';if(d.geralH)limpo(new DOMParser().parseFromString(d.geralH,'text/html').body,G);else if(d.geral)for(const l of d.geral.split('\n')){const v=document.createElement('div');l?v.append(l):v.append(document.createElement('br'));G.append(v)}};
+const poe=d=>{ult=null;G.textContent='';if(d.geralH)limpo(new DOMParser().parseFromString(d.geralH,'text/html').body,G);else if(d.geral)for(const l of d.geral.split('\n')){const v=document.createElement('div');l?v.append(l):v.append(document.createElement('br'));G.append(v)}};
 const get=()=>({...Object.fromEntries(F.map(e=>[e.id,e.type==='checkbox'?e.checked:e.value])),...gerais()});
 const fit=e=>{if(e.tagName==='TEXTAREA'){e.style.height='auto';e.style.height=e.scrollHeight+'px'}};
 const had={};
@@ -241,21 +242,72 @@ let alvo='';
 const pedir=(id,n)=>{alvo=id;$('askt').textContent=`Excluir "${n}"? Não dá para desfazer.`;$('ask').hidden=false;$('no').focus();$('ask').scrollIntoView({block:'nearest'})};
 // Começar a escrever uma pista (digitando, colando ou ditando) marca o local como visitado; a marca pode ser retirada à mão.
 F.forEach(e=>e.addEventListener('input',()=>{if(/^p\d/.test(e.id)&&e.value&&!had[e.id])$('v'+e.id.slice(1)).checked=true;paint();fit(e);save()}));
-G.addEventListener('input',()=>save());
+// Formatação própria: os comandos prontos do navegador falham no Android (riscar) e com o teclado preditivo.
+const M={bold:['b',/^(B|STRONG)$/],italic:['i',/^(I|EM)$/],underline:['u',/^U$/],strikeThrough:['s',/^(S|STRIKE|DEL)$/]},Z='\u200b';
+const B=[...document.querySelectorAll('#fmt button')];
+
+const marcas=n=>{const r=new Set();for(let e=n;e&&e!==G;e=e.parentNode)for(const c in M)if(M[c][1].test(e.nodeName))r.add(c);return r};
+const topo=n=>{while(n.parentNode!==G&&INL.test(n.parentNode.nodeName))n=n.parentNode;return n};
+const veste=(n,m)=>{for(const c in M)if(m.has(c)){const e=document.createElement(M[c][0]);e.append(n);n=e}return n};
+const oco=e=>{if(e&&e.nodeType===1&&INL.test(e.nodeName)&&!e.textContent)e.remove()};
+// Parte o que vem depois do ponto (nó, posição) para fora das marcas e devolve o elemento de cima.
+const parte=(t,r)=>{r.setEndAfter(t);const f=r.extractContents(),d=[...f.childNodes];t.after(f);d.forEach(oco)};
+const repoe=(n,m)=>{const t=topo(n);if(t!==n){const r=document.createRange();r.setStartAfter(n);parte(t,r);t.after(n);oco(t)}const v=document.createComment('');n.replaceWith(v);v.replaceWith(veste(n,m))};
+const junta=()=>{for(const e of[...G.querySelectorAll('b,strong,i,em,u,s,strike,del')]){let x;while(e.isConnected&&(x=e.nextSibling)&&x.nodeName===e.nodeName){e.append(...x.childNodes);x.remove()}}};
+const textos=q=>{const g=q.getRangeAt(0);let a=g.startContainer,z=g.endContainer,o=g.startOffset,f=g.endOffset;
+  if(z.nodeType===3&&f<z.length)z.splitText(f);
+  if(a.nodeType===3&&o>0){const n=o<a.length?a.splitText(o):null;if(z===a&&n)z=n}
+  const h=document.createRange();a.nodeType===3&&o>0?h.setStartAfter(a):h.setStart(a,a.nodeType===3?0:o);z.nodeType===3?h.setEndAfter(z):h.setEnd(z,f);
+  const w=document.createTreeWalker(G,4),l=[];let n;while(n=w.nextNode())if(n.data.replace(/\u200b/g,'')&&h.comparePoint(n,0)===0&&h.comparePoint(n,n.length)===0)l.push(n);return l};
+const poeSel=l=>l.length&&getSelection().setBaseAndExtent(l[0],0,l[l.length-1],l[l.length-1].length);
+// Cursor dentro de uma palavra (ou tocado nela): devolve os limites. Logo depois de digitar, vale para o que vem a seguir.
+const palavra=q=>{const n=q.focusNode,o=q.focusOffset;if(n?.nodeType!==3)return null;
+  const a=o-n.data.slice(0,o).match(/[^\s\u200b]*$/)[0].length,z=o+n.data.slice(o).match(/^[^\s\u200b]*/)[0].length;
+  return a===z||digitou&&o===z?null:[n,a,z,o]};
+const modo=m=>{const q=getSelection(),g=q.getRangeAt(0);let n=g.startContainer;const v=document.createTextNode(Z);
+  if(n.nodeType===3&&n.data===Z){const t=topo(n);t.before(v);n.remove();t!==n&&(t.textContent?0:t.remove())}
+  else if(n.nodeType===3||INL.test(n.nodeName)){const t=topo(n);if(t===n&&n.nodeType===3){g.insertNode(v);[v.previousSibling,v.nextSibling].forEach(x=>x?.nodeType===3&&!x.data&&x.remove())}
+    else{const r=document.createRange();r.setStart(g.startContainer,g.startOffset);parte(t,r);t.after(v);oco(t)}}
+  else{g.insertNode(v);if(v.nextSibling?.nodeName==='BR')v.nextSibling.remove()}
+  const c=document.createComment('');v.replaceWith(c);c.replaceWith(veste(v,m));q.collapse(v,1)};
+const dentro=()=>{const q=getSelection();return q.rangeCount&&G.contains(q.getRangeAt(0).commonAncestorContainer)?q:null};
+const naLista=n=>{for(;n&&n!==G;n=n.parentNode)if(n.nodeName==='LI')return true;return false};
+const estado=()=>{const q=dentro(),on=q&&document.activeElement===G;let m=new Set();
+  if(on){m=marcas(q.focusNode);if(!q.isCollapsed){const g=q.getRangeAt(0),w=document.createTreeWalker(G,4);let n;m=null;while(n=w.nextNode()){if(!g.intersectsNode(n)||n===g.endContainer&&!g.endOffset||n===g.startContainer&&g.startOffset===n.length)continue;const k=marcas(n);m=m?new Set([...m].filter(c=>k.has(c))):k}m??=new Set()}}
+  B.forEach(b=>{const c=b.dataset.c;if(c!=='limpar')b.setAttribute('aria-pressed',!!(on&&(M[c]?m.has(c):naLista(q.focusNode))))})};
+document.addEventListener('selectionchange',()=>{const q=dentro();if(q&&document.activeElement===G)ult=[q.focusNode,q.focusOffset];estado()});
+G.addEventListener('input',()=>{digitou=true;save()});
+for(const x of['pointerdown','keydown'])G.addEventListener(x,e=>{if(x==='pointerdown'||/^(Arrow|Home|End|Page)/.test(e.key))digitou=false});
+G.addEventListener('blur',()=>{estado();
+  const w=document.createTreeWalker(G,4),l=[];let n;while(n=w.nextNode())if(n.data.includes(Z))l.push(n);
+  for(const t of l){const d=t.data.replace(/\u200b/g,'');if(d){if(ult?.[0]===t)ult[1]-=t.data.slice(0,ult[1]).split(Z).length-1;const u=ult&&[...ult];t.data=d;ult=u}else{const p=topo(t),b=p.parentNode;p===t?t.remove():(t.remove(),oco(p));if(b!==G&&!b.childNodes.length)b.append(document.createElement('br'))}}});
 G.addEventListener('paste',e=>{e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))});
 G.addEventListener('drop',e=>e.preventDefault());
-const B=[...document.querySelectorAll('#fmt button')];
-const estado=()=>{const on=document.activeElement===G;B.forEach(b=>{if(b.dataset.c!=='limpar')b.setAttribute('aria-pressed',on&&document.queryCommandState(b.dataset.c))})};
-document.addEventListener('selectionchange',estado);G.addEventListener('blur',estado);
-// Riscar sem nada selecionado risca a palavra onde está o cursor.
-const palavra=()=>{const q=getSelection(),n=q.focusNode;if(!q.isCollapsed||n?.nodeType!==3)return false;
-  const o=q.focusOffset,a=o-n.data.slice(0,o).match(/[^\s]*$/)[0].length,z=o+n.data.slice(o).match(/^[^\s]*/)[0].length;
-  if(a===z)return false;q.setBaseAndExtent(n,a,n,z);return true};
+const foca=()=>{if(document.activeElement===G&&dentro())return;const u=ult;G.focus();const q=getSelection();if(u&&G.contains(u[0])&&u[0].nodeType===3)q.collapse(u[0],Math.min(u[1],u[0].length));else{q.selectAllChildren(G);q.collapseToEnd()}};
+// Tópicos: ligar usa o comando do navegador; desligar é próprio, para o cursor não sair do lugar.
+const itens=()=>{const g=getSelection().getRangeAt(0);return[...G.querySelectorAll('li')].filter(l=>g.intersectsNode(l))};
+const lista1=()=>{const q=getSelection(),g=q.getRangeAt(0),p=[g.startContainer,g.startOffset,g.endContainer,g.endOffset];
+  if(naLista(q.focusNode)){for(const l of itens()){const u=l.parentNode,d=document.createElement('div');d.append(...l.childNodes);if(!d.childNodes.length)d.append(document.createElement('br'));
+      if(l.nextSibling){const k=u.cloneNode(false);while(l.nextSibling)k.append(l.nextSibling);u.after(k)}u.after(d);l.remove();if(!u.querySelector('li'))u.remove();
+      if(p[0]===l)p[0]=d;if(p[2]===l)p[2]=d}}
+  else{const pos=(n,o)=>{let k=0;const w=document.createTreeWalker(G,4);let t;while(t=w.nextNode()){if(t===n)return k+o;k+=t.length}return-1};
+    const a=pos(p[0],p[1]),z=pos(p[2],p[3]);document.execCommand('insertUnorderedList');if(a<0||z<0)return;
+    const acha=k=>{const w=document.createTreeWalker(G,4);let t;while(t=w.nextNode()){if(k<=t.length)return[t,k];k-=t.length}};
+    const x=acha(a),y=a===z?x:acha(z);if(x&&y)getSelection().setBaseAndExtent(...x,...y);return}
+  if([p[0],p[2]].every(n=>n!==G&&n.isConnected)){const t=(n,o)=>Math.min(o,n.nodeType===3?n.length:n.childNodes.length);getSelection().setBaseAndExtent(p[0],t(p[0],p[1]),p[2],t(p[2],p[3]))}};
+const aplica=(l,c)=>{const tira=c&&l.every(n=>marcas(n).has(c));for(const n of l){const m=c?marcas(n):new Set();if(c)tira?m.delete(c):m.add(c);repoe(n,m)}junta()};
+// O teclado preditivo segura a palavra em edição; soltar e devolver o foco faz ele confirmar antes de mexer no texto.
+let compondo=false;G.addEventListener('compositionstart',()=>compondo=true);G.addEventListener('compositionend',()=>compondo=false);
+const solta=()=>{if(!compondo)return;G.blur();foca();compondo=false};
+const formata=c=>{solta();foca();const q=getSelection();
+  if(c==='insertUnorderedList')return lista1();
+  if(!q.isCollapsed){const l=textos(q);if(!l.length)return;aplica(l,c==='limpar'?'':c);poeSel(l);if(c==='limpar'&&naLista(getSelection().focusNode))lista1();return}
+  if(c==='limpar'){const n=q.focusNode,o=q.focusOffset;if(marcas(n).size){if(n.nodeType===3&&n.data!==Z){const w=document.createTreeWalker(topo(n),4),l=[];let t;while(t=w.nextNode())l.push(t);aplica(l,'');getSelection().collapse(n,o)}else modo(new Set())}else if(naLista(n))lista1();return}
+  const w=palavra(q);
+  if(w){let[n,a,z,o]=w;if(z<n.length)n.splitText(z);if(a)n=n.splitText(a);aplica([n],c);getSelection().collapse(n,o-a);return}
+  const m=marcas(q.focusNode);m.has(c)?m.delete(c):m.add(c);modo(m)};
 B.forEach(b=>{for(const x of['pointerdown','mousedown'])b.addEventListener(x,e=>e.preventDefault()); // não tira o cursor do texto
-  b.onclick=()=>{const c=b.dataset.c,x=(k,v)=>document.execCommand(k,false,v);if(document.activeElement!==G)G.focus();x('styleWithCSS',false);
-    if(c==='limpar'){x('removeFormat');for(const l of['insertUnorderedList','insertOrderedList'])if(document.queryCommandState(l))x(l)}
-    else{const w=c==='strikeThrough'&&palavra();x(c);if(w){getSelection().collapseToEnd();if(document.queryCommandState(c))x(c)}}
-    save();estado()}});
+  b.onclick=()=>{formata(b.dataset.c);save();estado()}});
 $('fic').onclick=()=>painel($('fichas').hidden);
 $('new').onclick=()=>{abrir(novo());$('caso').focus()};
 $('no').onclick=()=>{$('ask').hidden=true;$('fic').focus()};
