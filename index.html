@@ -7,7 +7,7 @@
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#10243a">
 <meta name="apple-mobile-web-app-title" content="Caderneta">
-<meta name="claude:search" content="Ficha digital de anotações para jogo de tabuleiro de detetive. A pessoa anota pistas em 14 locais, faz anotações gerais, preenche soluções de a até f, marca locais visitados e guarda as três últimas fichas, para abrir, criar ou excluir. Tem contador de 30 segundos com alarme. Visual de impresso policial da Londres vitoriana: rua com neblina e lampião a gás, papel azulado, tinta azul-da-prússia, carimbo violeta nos locais visitados e relógio de bolso no contador. Pode ser instalada no celular e usada sem internet. Também: bloco de pistas, folha de investigação, detective notes sheet.">
+<meta name="claude:search" content="Ficha digital de anotações para jogo de tabuleiro de detetive. A pessoa anota pistas em 14 locais, faz anotações gerais com negrito, itálico, riscado e tópicos, preenche soluções de a até f, marca locais visitados e guarda as três últimas fichas, para abrir, criar ou excluir. Tem contador de 30 segundos com alarme. Visual de impresso policial da Londres vitoriana: rua com neblina e lampião a gás, papel azulado, tinta azul-da-prússia, carimbo violeta nos locais visitados e relógio de bolso no contador. Pode ser instalada no celular e usada sem internet. Também: bloco de pistas, folha de investigação, detective notes sheet.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Besley:wght@700;900&family=League+Gothic&family=Vollkorn:wght@500;700&display=swap">
 <style>
@@ -63,7 +63,14 @@ label,.name{font:700 16px/1.2 var(--slab)}
 #lista small{font:500 15px/1.35 var(--text);color:var(--soft);margin-top:3px}
 #lista .cur small{color:var(--ink)}
 #lista .del{flex:none;font-size:15px;padding:0 10px;border-width:1px}
-.gen label{display:block;padding:12px 12px 0}
+.gen .name{display:block;padding:12px 12px 0}
+#fmt{display:flex;gap:4px;padding:4px 6px 0}
+#fmt button{flex:none;width:46px;padding:0;border:0;display:grid;place-items:center;font:500 19px/1 var(--text);color:var(--soft)}
+#fmt b{font-weight:700}#fmt s{font-size:16px}
+#fmt [aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#geral{min-height:72px;padding:6px 12px 14px;font:500 17px/1.4 var(--text);overflow-wrap:anywhere;white-space:pre-wrap;cursor:text;-webkit-user-select:text;user-select:text}
+#geral ul,#geral ol{margin:2px 0;padding-left:22px}#geral p{margin:0}#geral b,#geral strong{font-weight:700}
+#geral s,#geral strike,#geral del{color:var(--soft)}
 .sec{border-top:6px solid var(--ink);padding:3px 0 0}
 .sec>div{border-top:1px solid var(--ink);padding:14px 12px 12px;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px}
 h2{font:900 28px/1.05 var(--slab);letter-spacing:-.01em}
@@ -116,8 +123,8 @@ h2{font:900 28px/1.05 var(--slab);letter-spacing:-.01em}
 @media(min-width:700px){
 header{height:236px}h1{padding:30px 24px 0;font-size:62px}h1 span{font-size:74px}
 main{margin-top:-24px}
-.case label,.gen label,.sec>div,#ask,#msg{padding-left:24px}.sec>div,.case,.ftop,#lista li{padding-right:24px}.ftop,.lim,#lista .open{padding-left:24px}
-.gen textarea{padding-inline:24px}
+.case label,.gen .name,.sec>div,#ask,#msg{padding-left:24px}.sec>div,.case,.ftop,#lista li{padding-right:24px}.ftop,.lim,#lista .open{padding-left:24px}
+#geral{padding-inline:24px}#fmt{padding-inline:12px}
 .head{padding-left:24px;padding-right:10px}.head label{font-size:18px;gap:12px}.ico{width:28px;height:28px}
 #pis textarea{padding-inline:24px}
 h2{font-size:36px}.hint{flex-basis:auto;order:3;width:100%}
@@ -158,7 +165,11 @@ h2{font-size:36px}.hint{flex-basis:auto;order:3;width:100%}
 <div class="case"><label for="caso">Caso</label><input type="text" id="caso" placeholder="Número ou nome" autocomplete="off"><button id="fic" aria-expanded="false" aria-controls="fichas">Fichas</button></div>
 <div id="fichas" hidden><div class="ftop"><h2>Fichas salvas</h2><button id="new">Nova ficha</button></div><p class="lim">Ficam guardadas as 3 últimas. Ao começar a quarta, a mais antiga é apagada.</p><ul id="lista"></ul></div>
 <div id="ask" role="group" aria-labelledby="askt" hidden><p id="askt">Excluir esta ficha?</p><div><button id="yes">Excluir</button><button id="no">Cancelar</button></div></div>
-<div class="gen"><label for="geral">Anotações gerais</label><textarea id="geral" rows="2"></textarea></div>
+<div class="gen"><span class="name" id="gn">Anotações gerais</span>
+<div id="fmt" role="toolbar" aria-label="Formatar as anotações (opcional)">
+<button data-c="bold" aria-label="Negrito" aria-pressed="false"><b>N</b></button><button data-c="italic" aria-label="Itálico" aria-pressed="false"><i>I</i></button><button data-c="underline" aria-label="Sublinhado" aria-pressed="false"><u>S</u></button><button data-c="strikeThrough" aria-label="Riscar" aria-pressed="false"><s>abc</s></button><button data-c="insertUnorderedList" aria-label="Tópicos" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12"/><path stroke-width="3.5" d="M4 6h.01M4 12h.01M4 18h.01"/></svg></button><button data-c="limpar" aria-label="Tirar a formatação"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h13M11.500 5 9 19M14 14l6 6M20 14l-6 6"/></svg></button>
+</div>
+<div id="geral" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="gn"></div></div>
 <div class="sec"><div><h2>Pistas</h2><p id="count" aria-live="polite">0 de 14 locais visitados</p><p class="hint">Toque no círculo para carimbar o local visitado. Anotar uma pista já carimba.</p></div></div>
 <div class="grid" id="pis"></div>
 <div class="sec"><div><h2>Soluções</h2></div></div>
@@ -193,11 +204,18 @@ const STAMP='<svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21"
 $('pis').innerHTML=L.map((n,i)=>`<div class="box"><div class="head"><label for="p${i}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${I[i]}"/></svg><span>${n}</span></label><span class="tick"><input type="checkbox" id="v${i}" aria-label="Visitei: ${n}">${STAMP}</span></div><textarea id="p${i}" rows="2"></textarea></div>`).join('');
 $('sol').innerHTML=[...'abcdef'].map(c=>`<div class="box"><label for="s${c}">${c})</label><textarea id="s${c}" rows="2"></textarea></div>`).join('');
 const F=[...document.querySelectorAll('main input,main textarea')];
-const get=()=>Object.fromEntries(F.map(e=>[e.id,e.type==='checkbox'?e.checked:e.value]));
+// Anotações gerais: texto livre com formatação opcional. Só entram estas marcas, sem atributos.
+const G=$('geral'),OK=/^(B|STRONG|I|EM|U|S|STRIKE|DEL|UL|OL|LI|DIV|P|BR)$/;
+const limpo=(de,para)=>{for(const n of [...de.childNodes]){if(n.nodeType===3)para.append(n.data);
+  else if(n.nodeType===1&&!/^(SCRIPT|STYLE|TEMPLATE)$/.test(n.tagName)){let q=para;if(OK.test(n.tagName)){q=document.createElement(n.tagName);para.append(q)}limpo(n,q)}}return para};
+const gerais=()=>{const t=G.innerText.replace(/\u200b/g,'').trim();return t?{geral:t,geralH:limpo(G,document.createElement('div')).innerHTML}:{geral:'',geralH:''}};
+// Fichas antigas têm só texto puro (geral); as novas também guardam a versão formatada (geralH).
+const poe=d=>{G.textContent='';if(d.geralH)limpo(new DOMParser().parseFromString(d.geralH,'text/html').body,G);else if(d.geral)for(const l of d.geral.split('\n')){const v=document.createElement('div');l?v.append(l):v.append(document.createElement('br'));G.append(v)}};
+const get=()=>({...Object.fromEntries(F.map(e=>[e.id,e.type==='checkbox'?e.checked:e.value])),...gerais()});
 const fit=e=>{if(e.tagName==='TEXTAREA'){e.style.height='auto';e.style.height=e.scrollHeight+'px'}};
 const had={};
 const paint=()=>{let n=0;L.forEach((_,i)=>{const c=$('v'+i).checked;n+=c;$('v'+i).closest('.box').classList.toggle('on',c);had['p'+i]=!!$('p'+i).value});$('count').textContent=`${n} de 14 locais visitados`};
-const put=d=>{F.forEach(e=>{if(e.type==='checkbox')e.checked=!!d[e.id];else e.value=d[e.id]||''});paint();F.forEach(fit)};
+const put=d=>{F.forEach(e=>{if(e.type==='checkbox')e.checked=!!d[e.id];else e.value=d[e.id]||''});poe(d);paint();F.forEach(fit)};
 // Fichas: cada uma tem id, data da última mudança e os campos. A chave antiga (KEY) continua com a ficha aberta.
 const ALL='caderneta-fichas-v1',MAX=3; // só as últimas; a mais antiga sai quando a quarta começa a ser escrita
 let mem=null,cur='';
@@ -223,6 +241,21 @@ let alvo='';
 const pedir=(id,n)=>{alvo=id;$('askt').textContent=`Excluir "${n}"? Não dá para desfazer.`;$('ask').hidden=false;$('no').focus();$('ask').scrollIntoView({block:'nearest'})};
 // Começar a escrever uma pista (digitando, colando ou ditando) marca o local como visitado; a marca pode ser retirada à mão.
 F.forEach(e=>e.addEventListener('input',()=>{if(/^p\d/.test(e.id)&&e.value&&!had[e.id])$('v'+e.id.slice(1)).checked=true;paint();fit(e);save()}));
+G.addEventListener('input',()=>save());
+G.addEventListener('paste',e=>{e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))});
+G.addEventListener('drop',e=>e.preventDefault());
+const B=[...document.querySelectorAll('#fmt button')];
+const estado=()=>{const on=document.activeElement===G;B.forEach(b=>{if(b.dataset.c!=='limpar')b.setAttribute('aria-pressed',on&&document.queryCommandState(b.dataset.c))})};
+document.addEventListener('selectionchange',estado);G.addEventListener('blur',estado);
+// Riscar sem nada selecionado risca a palavra onde está o cursor.
+const palavra=()=>{const q=getSelection(),n=q.focusNode;if(!q.isCollapsed||n?.nodeType!==3)return false;
+  const o=q.focusOffset,a=o-n.data.slice(0,o).match(/[^\s]*$/)[0].length,z=o+n.data.slice(o).match(/^[^\s]*/)[0].length;
+  if(a===z)return false;q.setBaseAndExtent(n,a,n,z);return true};
+B.forEach(b=>{for(const x of['pointerdown','mousedown'])b.addEventListener(x,e=>e.preventDefault()); // não tira o cursor do texto
+  b.onclick=()=>{const c=b.dataset.c,x=(k,v)=>document.execCommand(k,false,v);if(document.activeElement!==G)G.focus();x('styleWithCSS',false);
+    if(c==='limpar'){x('removeFormat');for(const l of['insertUnorderedList','insertOrderedList'])if(document.queryCommandState(l))x(l)}
+    else{const w=c==='strikeThrough'&&palavra();x(c);if(w){getSelection().collapseToEnd();if(document.queryCommandState(c))x(c)}}
+    save();estado()}});
 $('fic').onclick=()=>painel($('fichas').hidden);
 $('new').onclick=()=>{abrir(novo());$('caso').focus()};
 $('no').onclick=()=>{$('ask').hidden=true;$('fic').focus()};
@@ -254,7 +287,7 @@ $('zero').onclick=()=>{reset();if(!$('timer').classList.contains('kb'))$('go').f
 // Teclado na tela: compara a altura visível com a maior já vista nesta largura.
 const vv=window.visualViewport;let W=0,H=0;
 const kb=()=>{if(!vv)return;const h=vv.height*vv.scale;if(innerWidth!==W){W=innerWidth;H=0}H=Math.max(H,h);
-  const a=document.activeElement;$('timer').classList.toggle('kb',H-h>150&&F.includes(a)&&a.type!=='checkbox');$('timer').style.setProperty('--vv',vv.offsetTop+'px')};
+  const a=document.activeElement;$('timer').classList.toggle('kb',H-h>150&&(a===G||F.includes(a)&&a.type!=='checkbox'));$('timer').style.setProperty('--vv',vv.offsetTop+'px')};
 vv?.addEventListener('resize',kb);vv?.addEventListener('scroll',kb);addEventListener('focusin',kb);kb();
 let w0=innerWidth;addEventListener('resize',()=>{if(innerWidth!==w0){w0=innerWidth;F.forEach(fit)}});
 document.fonts?.ready.then(()=>F.forEach(fit));
