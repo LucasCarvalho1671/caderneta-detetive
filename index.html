@@ -319,22 +319,29 @@ const show=n=>{const p=Math.max(0,n/T);$('left').textContent=n>0?Math.ceil(n)+' 
 const hush=()=>{if(snd){snd.pause();snd.currentTime=0}};
 const halt=()=>{clearInterval(tick);tick=0;lock?.release?.().catch(()=>{});lock=null;$('timer').classList.remove('run')};
 const reset=()=>{halt();hush();$('timer').classList.remove('end');show(T);$('go').textContent='Iniciar 30 s'};
-// O alarme é um arquivo de áudio com 30 s de silêncio e os bipes no fim. Tocado como mídia desde o toque
+// O alarme é um arquivo de áudio com 30 s de silêncio e três badaladas de sino no fim. Tocado como mídia desde o toque
 // no botão, ele não é cortado pela chave de silencioso do iPhone, que corta o Web Audio comum.
-const wav=()=>{const R=22050,N=Math.round(R*(T+4.6)),b=new Uint8Array(44+N),d=new DataView(b.buffer);
-  const w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt(0));
-  w(0,'RIFF');d.setUint32(4,36+N,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);
-  d.setUint32(24,R,true);d.setUint32(28,R,true);d.setUint16(32,1,true);d.setUint16(34,8,true);w(36,'data');d.setUint32(40,N,true);
-  b.fill(128,44);
-  for(let k=0;k<12;k++){const t=T+k*.25+Math.floor(k/3)*.35,f=k%3===2?1175:880,o=44+Math.round(t*R);
-    for(let i=0;i<R*.17;i++)b[o+i]=128+(Math.floor(i*f*2/R)%2?-115:115)}
+// Sino grave de catedral, sintetizado: parciais de um sino de bronze [proporção, força, duração], cada um em par levemente desafinado, que dá o balanço do som.
+const SINO=[[.5,.22,5],[1,.4,3.6],[1.2,.5,3.2],[1.5,.3,2.4],[2,.8,3],[2.52,.75,2.4],[3.01,1,2.3],[4.1,1,1.8],[5.4,.8,1.3],[6.8,.6,.9],[8.3,.45,.6],[10.1,.3,.35]];
+const wav=()=>{const R=22050,F=185,GOLPES=[0,2.3,4.6],N=Math.round(R*(T+11)),b=new ArrayBuffer(44+N*2),d=new DataView(b),x=new Float32Array(R*6);
+  const w=(o,t)=>[...t].forEach((c,i)=>d.setUint8(o+i,c.charCodeAt(0)));
+  w(0,'RIFF');d.setUint32(4,36+N*2,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);
+  d.setUint32(24,R,true);d.setUint32(28,R*2,true);d.setUint16(32,2,true);d.setUint16(34,16,true);w(36,'data');d.setUint32(40,N*2,true);
+  for(const[k,g,q]of SINO)for(const[f,h]of[[F*k,.72],[F*k+.4+k*.13,.28]]){const v=2*Math.PI*f/R,c=2*Math.cos(v),z=Math.exp(-3/(q*R));let y1=-Math.sin(v),y2=-Math.sin(2*v),e=g*h;
+    for(let i=0;i<x.length;i++){const y=c*y1-y2;y2=y1;y1=y;x[i]+=y*e;e*=z}}
+  for(let i=0;i<R*.03;i++)x[i]+=(Math.random()-.5)*1.6*(1-i/(R*.03))**2; // batida do badalo
+  for(let i=0;i<R;i++)x[x.length-1-i]*=i/R;
+  const m=new Float32Array(R*11);for(const t of GOLPES){const o=Math.round(t*R);for(let i=0;i<x.length&&o+i<m.length;i++)m[o+i]+=x[i]}
+  let max=0;for(let i=0;i<m.length;i++){m[i]=Math.tanh(m[i]*.6);max=Math.max(max,Math.abs(m[i]))}
+  for(let i=0;i<m.length;i++)d.setInt16(44+(T*R+i)*2,m[i]/max*32000,true);
   return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))};
+let som=null;setTimeout(()=>{try{som??=wav()}catch{}},1500); // deixa pronto antes do primeiro toque
 const alarm=()=>{try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
-  try{if(!snd){snd=new Audio(wav());snd.setAttribute('playsinline','')}snd.currentTime=0;snd.play().catch(()=>{})}catch{}};
+  try{if(!snd){snd=new Audio(som??=wav());snd.setAttribute('playsinline','')}snd.currentTime=0;snd.play().catch(()=>{})}catch{}};
 $('go').onclick=()=>{reset();alarm();end=Date.now()+T*1000;$('go').textContent='Reiniciar';
   navigator.wakeLock?.request('screen').then(l=>{if(tick)lock=l;else l.release()}).catch(()=>{});
   $('timer').classList.add('run');
-  tick=setInterval(()=>{const n=(end-Date.now())/1000;show(n);if(n<=0){halt();if(snd&&!snd.ended&&(snd.paused||snd.currentTime<T-.5)){snd.currentTime=T;snd.play().catch(()=>{})}$('timer').classList.add('end');try{navigator.vibrate?.([300,150,300,150,600])}catch{}}},100)};
+  tick=setInterval(()=>{const n=(end-Date.now())/1000;show(n);if(n<=0){halt();if(snd&&!snd.ended&&(snd.paused||snd.currentTime<T-.5)){snd.currentTime=T;snd.play().catch(()=>{})}$('timer').classList.add('end');try{navigator.vibrate?.([500,1800,500,1800,900])}catch{}}},100)};
 $('zero').onclick=()=>{reset();if(!$('timer').classList.contains('kb'))$('go').focus()};
 // Teclado na tela: compara a altura visível com a maior já vista nesta largura.
 const vv=window.visualViewport;let W=0,H=0;
